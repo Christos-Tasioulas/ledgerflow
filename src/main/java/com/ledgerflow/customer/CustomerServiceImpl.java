@@ -27,7 +27,7 @@ public class CustomerServiceImpl implements CustomerService {
         Organization organization = organizationRepository.findById(request.organizationId())
                 .orElseThrow(() -> new IllegalArgumentException("Organization not found: " + request.organizationId()));
 
-        Customer saved = customerRepository.save(toEntity(request, organization));
+        Customer saved = customerRepository.saveAndFlush(toEntity(request, organization));
         return toResponse(saved);
     }
 

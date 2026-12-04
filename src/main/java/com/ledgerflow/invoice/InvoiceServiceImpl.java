@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.UUID;
 
@@ -22,6 +23,8 @@ public class InvoiceServiceImpl implements InvoiceService {
 
     private final InvoiceRepository invoiceRepository;
     private final CustomerRepository customerRepository;
+
+    private static final int MONEY_SCALE = 2;
 
     @Override
     @Transactional
@@ -37,7 +40,7 @@ public class InvoiceServiceImpl implements InvoiceService {
                     "Invoice number " + normalizedNumber + " already exists in organization " + request.organizationId());
         }
 
-        Invoice saved = invoiceRepository.save(toEntity(request, customer, normalizedNumber));
+        Invoice saved = invoiceRepository.saveAndFlush(toEntity(request, customer, normalizedNumber));
         return toResponse(saved);
     }
 
@@ -106,6 +109,13 @@ public class InvoiceServiceImpl implements InvoiceService {
                 .map(this::toResponse);
     }
 
+    private static BigDecimal normalizeMoney(BigDecimal value) {
+        if (value == null) {
+            return null;
+        }
+        return value.setScale(MONEY_SCALE, RoundingMode.HALF_UP);
+    }
+
     private Invoice toEntity(CreateInvoiceRequest dto, Customer customer, String normalizedNumber) {
         Organization org = customer.getOrganization();
         String resolvedCurrency = (dto.currency() != null && !dto.currency().isBlank())
@@ -131,8 +141,8 @@ public class InvoiceServiceImpl implements InvoiceService {
                 invoice.getCustomer().getId(),
                 invoice.getInvoiceNumber(),
                 invoice.getStatus(),
-                invoice.getTotalAmount(),
-                invoice.getPaidAmount(),
+                normalizeMoney(invoice.getTotalAmount()),
+                normalizeMoney(invoice.getPaidAmount()),
                 invoice.getCurrency() != null ? invoice.getCurrency().trim() : null,
                 invoice.getDueDate(),
                 invoice.getCreatedAt(),

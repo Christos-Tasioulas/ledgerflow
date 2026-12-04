@@ -3,6 +3,8 @@ package com.ledgerflow.organization;
 import com.ledgerflow.organization.dto.CreateOrganizationRequest;
 import com.ledgerflow.organization.dto.OrganizationResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,7 +21,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     @Override
     @Transactional
     public OrganizationResponse create(CreateOrganizationRequest request) {
-        Organization saved = organizationRepository.save(toEntity(request));
+        Organization saved = organizationRepository.saveAndFlush(toEntity(request));
         return toResponse(saved);
     }
 
@@ -47,6 +49,12 @@ public class OrganizationServiceImpl implements OrganizationService {
         return organizationRepository.findAll().stream()
                 .map(this::toResponse)
                 .toList();
+    }
+
+    @Override
+    public Page<OrganizationResponse> findAll(Pageable pageable) {
+        return organizationRepository.findAll(pageable)
+                .map(this::toResponse);
     }
 
     private Organization toEntity(CreateOrganizationRequest dto) {
