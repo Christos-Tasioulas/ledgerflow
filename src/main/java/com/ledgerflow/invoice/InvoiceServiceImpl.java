@@ -5,7 +5,9 @@ import com.ledgerflow.customer.CustomerRepository;
 import com.ledgerflow.invoice.dto.CreateInvoiceRequest;
 import com.ledgerflow.invoice.dto.InvoiceResponse;
 import com.ledgerflow.organization.Organization;
+import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -31,12 +33,12 @@ public class InvoiceServiceImpl implements InvoiceService {
     public InvoiceResponse create(CreateInvoiceRequest request) {
         Customer customer = customerRepository
                 .findByIdAndOrganizationId(request.customerId(), request.organizationId())
-                .orElseThrow(() -> new IllegalArgumentException(
+                .orElseThrow(() -> new EntityNotFoundException(
                         "Customer " + request.customerId() + " not found for organization " + request.organizationId()));
 
         String normalizedNumber = request.invoiceNumber().trim();
         if (invoiceRepository.existsByOrganization_IdAndInvoiceNumber(request.organizationId(), normalizedNumber)) {
-            throw new IllegalArgumentException(
+            throw new DataIntegrityViolationException(
                     "Invoice number " + normalizedNumber + " already exists in organization " + request.organizationId());
         }
 
@@ -47,14 +49,14 @@ public class InvoiceServiceImpl implements InvoiceService {
     @Override
     public InvoiceResponse getById(UUID id) {
         Invoice invoice = invoiceRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Invoice not found: " + id));
+                .orElseThrow(() -> new EntityNotFoundException("Invoice not found: " + id));
         return toResponse(invoice);
     }
 
     @Override
     public InvoiceResponse getByIdAndOrganizationId(UUID id, UUID organizationId) {
         Invoice invoice = invoiceRepository.findByIdAndOrganization_Id(id, organizationId)
-                .orElseThrow(() -> new IllegalArgumentException(
+                .orElseThrow(() -> new EntityNotFoundException(
                         "Invoice " + id + " not found in organization " + organizationId));
         return toResponse(invoice);
     }
@@ -62,7 +64,7 @@ public class InvoiceServiceImpl implements InvoiceService {
     @Override
     public InvoiceResponse getDetailByIdAndOrganizationId(UUID id, UUID organizationId) {
         Invoice invoice = invoiceRepository.findDetailByIdAndOrganizationId(id, organizationId)
-                .orElseThrow(() -> new IllegalArgumentException(
+                .orElseThrow(() -> new EntityNotFoundException(
                         "Invoice " + id + " not found in organization " + organizationId));
         return toResponse(invoice);
     }
@@ -71,7 +73,7 @@ public class InvoiceServiceImpl implements InvoiceService {
     public InvoiceResponse getByOrganizationIdAndInvoiceNumber(UUID organizationId, String invoiceNumber) {
         String normalizedNumber = invoiceNumber.trim();
         Invoice invoice = invoiceRepository.findByOrganization_IdAndInvoiceNumber(organizationId, normalizedNumber)
-                .orElseThrow(() -> new IllegalArgumentException(
+                .orElseThrow(() -> new EntityNotFoundException(
                         "Invoice number " + normalizedNumber + " not found in organization " + organizationId));
         return toResponse(invoice);
     }

@@ -1,0 +1,19 @@
+HTTP/1.1 400 
+Content-Type: application/problem+json
+Transfer-Encoding: chunked
+Date: Sat, 05 Dec 2026 19:20:35 GMT
+Connection: close
+
+{"detail":"Request body is unreadable or contains invalid syntax/values.","instance":"/api/invoices","status":400,"title":"Malformed Request Body","type":"https://api.ledgerflow.io/problems/malformed-body"}--_curl_--
+>     "organizationId": "921a27fc-6d9c-48f9-b207-62552a5b6ac4"
+--_curl_--
+>     "customerId": "fb5d155a-d3b1-4a1d-a7f0-1c6163892c63"
+--_curl_--
+>     "invoiceNumber": "INV-001"
+--_curl_--
+>     "totalAmount": 50.00
+--_curl_--
+>     "currency": "EUR"
+--_curl_--
+>     "dueDate": "2026-12-31"
+>   

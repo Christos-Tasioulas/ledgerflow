@@ -4,6 +4,7 @@ import com.ledgerflow.customer.dto.CreateCustomerRequest;
 import com.ledgerflow.customer.dto.CustomerResponse;
 import com.ledgerflow.organization.Organization;
 import com.ledgerflow.organization.OrganizationRepository;
+import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -25,7 +26,7 @@ public class CustomerServiceImpl implements CustomerService {
     @Transactional
     public CustomerResponse create(CreateCustomerRequest request) {
         Organization organization = organizationRepository.findById(request.organizationId())
-                .orElseThrow(() -> new IllegalArgumentException("Organization not found: " + request.organizationId()));
+                .orElseThrow(() -> new EntityNotFoundException("Organization not found: " + request.organizationId()));
 
         Customer saved = customerRepository.saveAndFlush(toEntity(request, organization));
         return toResponse(saved);
@@ -34,14 +35,14 @@ public class CustomerServiceImpl implements CustomerService {
     @Override
     public CustomerResponse getById(UUID id) {
         Customer customer = customerRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Customer not found: " + id));
+                .orElseThrow(() -> new EntityNotFoundException("Customer not found: " + id));
         return toResponse(customer);
     }
 
     @Override
     public CustomerResponse getByIdAndOrganizationId(UUID id, UUID organizationId) {
         Customer customer = customerRepository.findByIdAndOrganizationId(id, organizationId)
-                .orElseThrow(() -> new IllegalArgumentException(
+                .orElseThrow(() -> new EntityNotFoundException(
                         "Customer " + id + " not found in organization: " + organizationId));
         return toResponse(customer);
     }
@@ -50,7 +51,7 @@ public class CustomerServiceImpl implements CustomerService {
     public CustomerResponse getByOrganizationIdAndEmail(UUID organizationId, String email) {
         String normalizedEmail = email.trim();
         Customer customer = customerRepository.findByOrganizationIdAndEmailIgnoreCase(organizationId, normalizedEmail)
-                .orElseThrow(() -> new IllegalArgumentException("Email not found: " + normalizedEmail));
+                .orElseThrow(() -> new EntityNotFoundException("Email not found: " + normalizedEmail));
         return toResponse(customer);
     }
 

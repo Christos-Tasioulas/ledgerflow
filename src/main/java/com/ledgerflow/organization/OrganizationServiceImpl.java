@@ -2,6 +2,7 @@ package com.ledgerflow.organization;
 
 import com.ledgerflow.organization.dto.CreateOrganizationRequest;
 import com.ledgerflow.organization.dto.OrganizationResponse;
+import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -28,14 +29,14 @@ public class OrganizationServiceImpl implements OrganizationService {
     @Override
     public OrganizationResponse getById(UUID id) {
         Organization org = organizationRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Organization not found: " + id));
+                .orElseThrow(() -> new EntityNotFoundException("Organization not found: " + id));
         return toResponse(org);
     }
 
     @Override
     public OrganizationResponse getByTaxId(String taxId) {
         Organization org = organizationRepository.findByTaxId(taxId)
-                .orElseThrow(() -> new IllegalArgumentException("Organization Tax ID not found: " + taxId));
+                .orElseThrow(() -> new EntityNotFoundException("Organization Tax ID not found: " + taxId));
         return toResponse(org);
     }
 
