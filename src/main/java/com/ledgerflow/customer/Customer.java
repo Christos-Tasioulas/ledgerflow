@@ -17,7 +17,10 @@ import java.util.UUID;
 @Table(
         name = "customers",
         uniqueConstraints = {
-                @UniqueConstraint(name = "uq_customer_org_email", columnNames = {"organization_id", "email"})
+                @UniqueConstraint(
+                        name = "uq_customer_org_email",
+                        columnNames = {"organization_id", "email"}
+                )
         }
 )
 @Getter

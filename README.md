@@ -12,7 +12,7 @@ Multi-tenant B2B Invoice and Payment Processing API.
 ## Architecture & Package Layout
 Each domain module separates web, business logic, persistence, and API contracts:
 - `controller` — REST endpoints, `@Valid` request bodies, `@Validated` query/path parameters, and `@PageableDefault` pagination/sorting
-- `service` — service interfaces and `*ServiceImpl` implementations enforcing tenant scoping and business rules
+- `service` — service interfaces and `*ServiceImpl` implementations enforcing tenant scoping and business rules as well as mapping logic for request/response DTOs and entities
 - `repository` — Spring Data JPA repositories with tenant-scoped queries
 - `entity` — JPA entities mapped to Flyway schema migrations (extending `Auditable` with Hibernate `@CreationTimestamp` and `@UpdateTimestamp`)
 - `dto` — request/response DTOs (`Create*Request`, `*Response`) kept separate from entities, including response-level `BigDecimal` scale normalization

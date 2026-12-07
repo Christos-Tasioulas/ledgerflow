@@ -3,6 +3,7 @@ package com.ledgerflow.organization;
 import com.ledgerflow.common.Auditable;
 import com.ledgerflow.customer.Customer;
 import com.ledgerflow.invoice.Invoice;
+import com.ledgerflow.payment.Payment;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -43,4 +44,8 @@ public class Organization extends Auditable {
     @OneToMany(mappedBy = "organization", fetch = FetchType.LAZY)
     @BatchSize(size = 10)
     private List<Invoice> invoices = new ArrayList<>();
+
+    @OneToMany(mappedBy = "organization", fetch = FetchType.LAZY)
+    @BatchSize(size = 10)
+    private List<Payment> payments = new ArrayList<>();
 }

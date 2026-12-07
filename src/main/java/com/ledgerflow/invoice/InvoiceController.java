@@ -38,6 +38,12 @@ public class InvoiceController {
         return ResponseEntity.created(location).body(created);
     }
 
+    @PostMapping("/{organizationId}/invoices/{invoiceId}/issue")
+    public ResponseEntity<InvoiceResponse> issue(@PathVariable UUID organizationId, @PathVariable UUID invoiceId) {
+        InvoiceResponse issued = invoiceService.issueInvoice(organizationId, invoiceId);
+        return ResponseEntity.ok().body(issued);
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<InvoiceResponse> getById(
             @PathVariable UUID id,

@@ -1,29 +1,36 @@
 package com.ledgerflow.invoice;
 
-import com.ledgerflow.common.Auditable;
+import com.ledgerflow.common.VersionedEntity;
 import com.ledgerflow.customer.Customer;
 import com.ledgerflow.organization.Organization;
+import com.ledgerflow.payment.Payment;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UuidGenerator;
 import org.hibernate.type.SqlTypes;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 @Entity
 @Table(
         name = "invoices",
         uniqueConstraints = {
-                @UniqueConstraint(name = "uq_invoice_org_number", columnNames = {"organization_id", "invoice_number"})
+                @UniqueConstraint(
+                        name = "uq_invoice_org_number",
+                        columnNames = {"organization_id", "invoice_number"}
+                )
         }
 )
 @Getter
 @Setter
-public class Invoice extends Auditable {
+public class Invoice extends VersionedEntity {
 
     @Id
     @UuidGenerator
@@ -58,8 +65,8 @@ public class Invoice extends Auditable {
     @Column(name = "due_date", nullable = false)
     private LocalDate dueDate;
 
-    @Version
-    @Column(name = "version", nullable = false)
-    private Long version;
+    @OneToMany(mappedBy = "invoice", fetch = FetchType.LAZY)
+    @BatchSize(size = 10)
+    private List<Payment> payments = new ArrayList<>();
 
 }

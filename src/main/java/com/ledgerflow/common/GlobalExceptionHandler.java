@@ -166,4 +166,19 @@ public class GlobalExceptionHandler {
                 "conflict",
                 request);
     }
+
+    @ExceptionHandler(IllegalStateException.class)
+    public ResponseEntity<ProblemDetail> handleIllegalState(
+            IllegalStateException ex, HttpServletRequest request) {
+        String detail = (ex.getMessage() != null && !ex.getMessage().isBlank())
+                ? ex.getMessage()
+                : "Operation cannot be completed in the current state.";
+        return buildProblem(
+                HttpStatus.CONFLICT,
+                "Invalid State Transition",
+                detail,
+                "conflict",
+                request
+        );
+    }
 }

@@ -1,5 +1,6 @@
 package com.ledgerflow.invoice;
 
+import com.ledgerflow.common.MoneyFormatter;
 import com.ledgerflow.customer.Customer;
 import com.ledgerflow.customer.CustomerRepository;
 import com.ledgerflow.invoice.dto.CreateInvoiceRequest;
@@ -14,7 +15,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.UUID;
 
@@ -25,8 +25,6 @@ public class InvoiceServiceImpl implements InvoiceService {
 
     private final InvoiceRepository invoiceRepository;
     private final CustomerRepository customerRepository;
-
-    private static final int MONEY_SCALE = 2;
 
     @Override
     @Transactional
@@ -44,6 +42,22 @@ public class InvoiceServiceImpl implements InvoiceService {
 
         Invoice saved = invoiceRepository.saveAndFlush(toEntity(request, customer, normalizedNumber));
         return toResponse(saved);
+    }
+
+    @Override
+    @Transactional
+    public InvoiceResponse issueInvoice(UUID organizationId, UUID invoiceId) {
+        Invoice invoice = invoiceRepository.findByIdAndOrganization_Id(invoiceId, organizationId)
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "Invoice " + invoiceId + " not found in organization " + organizationId));
+
+        if (invoice.getStatus() != InvoiceStatus.DRAFT) {
+            throw new IllegalStateException(
+                    "Only DRAFT invoices can be issued; current status: " + invoice.getStatus());
+        }
+
+        invoice.setStatus(InvoiceStatus.ISSUED);
+        return toResponse(invoice);
     }
 
     @Override
@@ -111,13 +125,6 @@ public class InvoiceServiceImpl implements InvoiceService {
                 .map(this::toResponse);
     }
 
-    private static BigDecimal normalizeMoney(BigDecimal value) {
-        if (value == null) {
-            return null;
-        }
-        return value.setScale(MONEY_SCALE, RoundingMode.HALF_UP);
-    }
-
     private Invoice toEntity(CreateInvoiceRequest dto, Customer customer, String normalizedNumber) {
         Organization org = customer.getOrganization();
         String resolvedCurrency = (dto.currency() != null && !dto.currency().isBlank())
@@ -143,8 +150,8 @@ public class InvoiceServiceImpl implements InvoiceService {
                 invoice.getCustomer().getId(),
                 invoice.getInvoiceNumber(),
                 invoice.getStatus(),
-                normalizeMoney(invoice.getTotalAmount()),
-                normalizeMoney(invoice.getPaidAmount()),
+                MoneyFormatter.toDisplayAmount(invoice.getTotalAmount()),
+                MoneyFormatter.toDisplayAmount(invoice.getPaidAmount()),
                 invoice.getCurrency() != null ? invoice.getCurrency().trim() : null,
                 invoice.getDueDate(),
                 invoice.getCreatedAt(),
