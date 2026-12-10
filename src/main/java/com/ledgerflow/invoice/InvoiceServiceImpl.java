@@ -61,6 +61,35 @@ public class InvoiceServiceImpl implements InvoiceService {
     }
 
     @Override
+    @Transactional
+    public InvoiceResponse voidInvoice(UUID organizationId, UUID invoiceId) {
+        Invoice invoice = invoiceRepository.findByIdAndOrganizationIdForUpdate(invoiceId, organizationId)
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "Invoice not found in organization: " + invoiceId));
+
+        InvoiceStatus currentStatus = invoice.getStatus();
+        if (currentStatus == InvoiceStatus.VOID) {
+            throw new IllegalStateException("Invoice is already VOID");
+        }
+        if (currentStatus == InvoiceStatus.PAID || currentStatus == InvoiceStatus.PARTIALLY_PAID) {
+            throw new IllegalStateException(
+                    "Cannot void invoice in status: " + currentStatus);
+        }
+
+        BigDecimal paidAmount = invoice.getPaidAmount() != null
+                ? invoice.getPaidAmount()
+                : BigDecimal.ZERO;
+        if (paidAmount.compareTo(BigDecimal.ZERO) > 0) {
+            throw new IllegalStateException(
+                    "Cannot void invoice with recorded payments");
+        }
+
+        invoice.setStatus(InvoiceStatus.VOID);
+        Invoice saved = invoiceRepository.save(invoice);
+        return toResponse(saved);
+    }
+
+    @Override
     public InvoiceResponse getById(UUID id) {
         Invoice invoice = invoiceRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Invoice not found: " + id));

@@ -14,6 +14,8 @@ public interface InvoiceService {
 
     InvoiceResponse issueInvoice(UUID organizationId, UUID invoiceId);
 
+    InvoiceResponse voidInvoice(UUID organizationId, UUID invoiceId);
+
     InvoiceResponse getById(UUID id);
 
     InvoiceResponse getByIdAndOrganizationId(UUID id, UUID organizationId);

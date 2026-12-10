@@ -21,7 +21,7 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/invoices")
+@RequestMapping("/api/v1/invoices")
 @RequiredArgsConstructor
 @Validated
 public class InvoiceController {
@@ -38,10 +38,20 @@ public class InvoiceController {
         return ResponseEntity.created(location).body(created);
     }
 
-    @PostMapping("/{organizationId}/invoices/{invoiceId}/issue")
-    public ResponseEntity<InvoiceResponse> issue(@PathVariable UUID organizationId, @PathVariable UUID invoiceId) {
+    @PostMapping("/{organizationId}/invoice/{invoiceId}/issue")
+    public ResponseEntity<InvoiceResponse> issueInvoice(
+            @PathVariable UUID organizationId,
+            @PathVariable UUID invoiceId) {
         InvoiceResponse issued = invoiceService.issueInvoice(organizationId, invoiceId);
         return ResponseEntity.ok().body(issued);
+    }
+
+    @PostMapping("/{organizationId}/invoice/{invoiceId}/void")
+    public ResponseEntity<InvoiceResponse> voidInvoice(
+            @PathVariable UUID organizationId,
+            @PathVariable UUID invoiceId) {
+        InvoiceResponse voided = invoiceService.voidInvoice(organizationId, invoiceId);
+        return ResponseEntity.ok().body(voided);
     }
 
     @GetMapping("/{id}")

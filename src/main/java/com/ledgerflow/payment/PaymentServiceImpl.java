@@ -43,10 +43,9 @@ public class PaymentServiceImpl implements PaymentService {
                     throw new IllegalStateException("Duplicate payment reference for organization: " + normalizedRef);
                 });
 
-        // Swap to a pessimistic write lock (findByIdAndOrganization_IdForUpdate) once added to InvoiceRepository
-        Invoice invoice = invoiceRepository.findById(request.invoiceId())
-                .filter(inv -> inv.getOrganization().getId().equals(orgId))
-                .orElseThrow(() -> new EntityNotFoundException("Invoice not found in organization: " + request.invoiceId()));
+        Invoice invoice = invoiceRepository.findByIdAndOrganizationIdForUpdate(request.invoiceId(), orgId)
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "Invoice not found in organization: " + request.invoiceId()));
 
         validateInvoicePayable(invoice);
 
@@ -57,7 +56,6 @@ public class PaymentServiceImpl implements PaymentService {
         validateCurrencyMatch(resolvedCurrency, invoice.getCurrency());
 
         Payment payment = toEntity(request, organization, invoice, normalizedRef, resolvedCurrency);
-        // Settle immediately in Task 1 flow; if keeping PENDING until webhook/confirmation, defer paidAt & balance update
         payment.setStatus(PaymentStatus.SUCCEEDED);
         payment.setPaidAt(Instant.now());
 
