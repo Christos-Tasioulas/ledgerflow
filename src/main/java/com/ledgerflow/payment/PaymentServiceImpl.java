@@ -59,7 +59,7 @@ public class PaymentServiceImpl implements PaymentService {
         payment.setStatus(PaymentStatus.SUCCEEDED);
         payment.setPaidAt(Instant.now());
 
-        Payment savedPayment = paymentRepository.save(payment);
+        Payment savedPayment = paymentRepository.saveAndFlush(payment);
         applyPaymentToInvoice(invoice, savedPayment.getAmount());
 
         return toResponse(savedPayment);

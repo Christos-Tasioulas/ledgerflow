@@ -2,6 +2,8 @@ package com.ledgerflow.payment;
 
 import com.ledgerflow.payment.dto.CreatePaymentRequest;
 import com.ledgerflow.payment.dto.PaymentResponse;
+import com.ledgerflow.payment.idempotency.PaymentIdempotencyService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
@@ -15,12 +17,11 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
-import java.net.URI;
 import java.util.UUID;
 
 @RestController
@@ -30,15 +31,19 @@ import java.util.UUID;
 public class PaymentController {
 
     private final PaymentService paymentService;
+    private final PaymentIdempotencyService paymentIdempotencyService;
 
     @PostMapping
-    public ResponseEntity<PaymentResponse> recordPayment(@Valid @RequestBody CreatePaymentRequest request) {
-        PaymentResponse created = paymentService.recordPayment(request);
-        URI location = ServletUriComponentsBuilder.fromCurrentRequest()
-                .path("/organizations/{organizationId}/{paymentId}")
-                .buildAndExpand(created.organizationId(), created.id())
-                .toUri();
-        return ResponseEntity.created(location).body(created);
+    public ResponseEntity<PaymentResponse> recordPayment(
+            @Valid @RequestBody CreatePaymentRequest request,
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
+            HttpServletRequest httpServletRequest) {
+        return paymentIdempotencyService.recordPayment(
+                request,
+                idempotencyKey,
+                httpServletRequest.getMethod(),
+                httpServletRequest.getRequestURI()
+        );
     }
 
     @GetMapping("/organizations/{organizationId}/{paymentId}")

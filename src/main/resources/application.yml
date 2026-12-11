@@ -21,3 +21,10 @@ management:
     web:
       exposure:
         include: health,info
+
+ledgerflow:
+  idempotency:
+    cleanup:
+      enabled: true
+      # Every hour at minute 15
+      cron: "0 15 * * * *"
