@@ -21,14 +21,18 @@ public interface InvoiceRepository extends JpaRepository<Invoice, UUID> {
 
     boolean existsByOrganization_IdAndInvoiceNumber(UUID organizationId, String invoiceNumber);
 
+    @EntityGraph(attributePaths = {"customer"})
     Page<Invoice> findAllByOrganization_Id(UUID organizationId, Pageable pageable);
 
+    @EntityGraph(attributePaths = {"customer"})
     Page<Invoice> findAllByOrganization_IdAndStatus(
             UUID organizationId, InvoiceStatus status, Pageable pageable);
 
+    @EntityGraph(attributePaths = {"customer"})
     Page<Invoice> findAllByOrganization_IdAndCustomer_Id(
             UUID organizationId, UUID customerId, Pageable pageable);
 
+    @EntityGraph(attributePaths = {"customer"})
     Page<Invoice> findAllByOrganization_IdAndDueDateBeforeAndStatus(
             UUID organizationId, LocalDate cutoffDate, InvoiceStatus status, Pageable pageable);
 
