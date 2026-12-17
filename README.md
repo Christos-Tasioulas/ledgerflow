@@ -37,6 +37,13 @@ Each domain module separates web, business logic, persistence, and API contracts
 - **Atomic Reservation & Cached Response Replay:** Reserved keys in `REQUIRES_NEW` transactions via `IdempotencyStore` (handling `DataIntegrityViolationException` races), serialized `PaymentResponse` (`201 Created` + `Location` header) into `response_body` on completion using Jackson 3 (`tools.jackson`), replayed cached responses on duplicate retries without re-charging, and returned `409 Conflict` (`application/problem+json`) on payload mismatches or active in-flight conflicts.
 - **Scheduled Expired Key Cleanup:** Added `IdempotencyCleanupJob` (`@Scheduled`, `@Transactional`) backed by `IdempotencyKeyRepository.deleteExpiredKeys` (`idx_idempotency_expires`) and configurable via `ledgerflow.idempotency.cleanup.enabled` and `ledgerflow.idempotency.cleanup.cron` in `application.yml`.
 
+## Week 3 Milestones & Capabilities
+- **N+1 Query Elimination:** Applied `@EntityGraph` on `Invoice` and `Payment` repository queries and verified zero N+1 queries across invoice filter and DTO lookup paths.
+- **Benchmark Dataset Seeding:** Seeded `120,000` `invoices` rows (`24,000` per organization) to establish realistic multi-tenant volume for `EXPLAIN (ANALYZE, BUFFERS)` query benchmarking.
+- **Standardized `EXPLAIN (ANALYZE, BUFFERS)` Benchmarking:** Added `src/test/resources/scripts/explain-invoice-filters.sh` (writing logs to `target/explain/explain-invoices-*.txt`) to benchmark four `ORDER BY created_at DESC LIMIT 20` invoice filter variants across initial and warm-cache runs on `120,000` seeded rows (`0` `Seq Scan` nodes across all runs).
+- **Flyway `V3` Composite B-Tree Index:** Added `idx_invoices_org_customer_created_at` on `invoices (organization_id, customer_id, created_at DESC)` and refreshed statistics with `ANALYZE invoices;`, cutting warm customer-scoped invoice query time (`organization_id + customer_id`) from `12.962 ms` (`hit=2179`) to `0.210 ms` (`hit=23`, direct `Index Scan` with no sort).
+- **Benchmark Documentation:** Recorded pre-`V3` and post-`V3` initial and warm-cache execution times, buffer hits/reads, index rationale, and key query plans in `PERFORMANCE.md`.
+
 ## Running Locally
 1. Start PostgreSQL 16 (e.g., Docker container on port `5432` or `docker compose up` once configured).
 2. Configure datasource and optional `ledgerflow.idempotency.cleanup` properties in `application.yml` / environment variables.
