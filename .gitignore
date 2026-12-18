@@ -5,6 +5,7 @@ target/
 !**/src/main/**/target/
 !**/src/test/**/target/
 /src/test/resources/smoke
+/src/test/resources/db/backup
 
 ### STS ###
 .apt_generated

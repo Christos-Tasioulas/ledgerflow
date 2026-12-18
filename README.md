@@ -4,10 +4,12 @@ Backend invoicing and payment service built with Java 21, Spring Boot, and Postg
 Multi-tenant B2B Invoice and Payment Processing API.
 
 ## Tech Stack
-- Java 21, Spring Boot, Maven (Jackson 3 / `tools.jackson`)
-- PostgreSQL 16, Flyway, Spring Data JPA (`ddl-auto=validate`)
+- Java 21, Spring Boot 4.2.0, Maven (Jackson 3 / `tools.jackson`)
+- PostgreSQL 16 (Alpine), Flyway, Spring Data JPA (`ddl-auto=validate`)
 - Jakarta Bean Validation (`@Valid`, `@Validated`) & Spring `ProblemDetail` (RFC 7807 / RFC 9457)
 - Spring Scheduling (`@EnableScheduling`, `@Scheduled`)
+- Spring Boot Actuator (`/actuator/health`)
+- Docker & Docker Compose (multi-stage build, non-root runtime, named volume persistence)
 - Testcontainers (integration & concurrency tests)
 
 ## Architecture & Package Layout
@@ -44,8 +46,41 @@ Each domain module separates web, business logic, persistence, and API contracts
 - **Flyway `V3` Composite B-Tree Index:** Added `idx_invoices_org_customer_created_at` on `invoices (organization_id, customer_id, created_at DESC)` and refreshed statistics with `ANALYZE invoices;`, cutting warm customer-scoped invoice query time (`organization_id + customer_id`) from `12.962 ms` (`hit=2179`) to `0.210 ms` (`hit=23`, direct `Index Scan` with no sort).
 - **Benchmark Documentation:** Recorded pre-`V3` and post-`V3` initial and warm-cache execution times, buffer hits/reads, index rationale, and key query plans in `PERFORMANCE.md`.
 
-## Running Locally
-1. Start PostgreSQL 16 (e.g., Docker container on port `5432` or `docker compose up` once configured).
-2. Configure datasource and optional `ledgerflow.idempotency.cleanup` properties in `application.yml` / environment variables.
+## Week 4 Milestones & Capabilities
+- **Containerized Runtime:** Built `ledgerflow:week4` via a multi-stage `Dockerfile` running as non-root user `10001` with Java 21 preview features (`--enable-preview`) and Spring Boot Actuator health checks (`/actuator/health`).
+- **Docker Compose Stack:** Added `compose.yaml` orchestrating `postgres:16-alpine` (with healthcheck and `ledgerflow_pgdata` named volume) and `ledgerflow-api` on a shared Docker network (`ledgerflow_default`).
+- **Migration & Data Continuity:** Validated Flyway `V1`–`V3` migrations on the containerized volume and migrated existing data (`organizations`, `customers`, `invoices`, `payments`) into `ledgerflow_pgdata`.
+
+## Running with Docker Compose
+
+1. Ensure no host or legacy PostgreSQL instance is already using port `5432` (or remap the host port via `POSTGRES_PORT=55432`).
+2. Build and start PostgreSQL 16 and LedgerFlow together:
+
+   ```bash
+   docker compose up -d --build
+   ```
+
+3. Verify both containers are running and healthy:
+
+   ```bash
+   docker compose ps
+   curl -sS http://localhost:8080/actuator/health
+   ```
+
+4. Day-to-day commands:
+  - Stop containers (keeps `ledgerflow_pgdata`): `docker compose down`
+  - Tail API logs: `docker compose logs -f ledgerflow`
+  - Full reset (wipes `ledgerflow_pgdata`): `docker compose down -v`
+5. Restoring a legacy `pg_dump`: if restoring a plain SQL dump that contains `CREATE TABLE` statements, stop `ledgerflow`, reset the `public` schema (`DROP SCHEMA public CASCADE; CREATE SCHEMA public; GRANT ALL ON SCHEMA public TO ledgerflow;`), import the dump, and start `ledgerflow` again so Flyway tables do not collide.
+
+## Running Locally (Maven / IDE)
+
+1. Start only PostgreSQL 16 via Compose:
+
+   ```bash
+   docker compose up -d postgres
+   ```
+
+2. Configure datasource and optional `ledgerflow.idempotency.cleanup` properties in `application.yml` or environment variables.
 3. Run the application with `./mvnw spring-boot:run` (Flyway applies migrations automatically; Hibernate runs with `ddl-auto=validate`).
 4. Verify endpoints, `Idempotency-Key` replay / `409` conflict behavior, and RFC 7807 `ProblemDetail` error responses (`400`, `404`, `409`) via `curl` against `http://localhost:8080`.
